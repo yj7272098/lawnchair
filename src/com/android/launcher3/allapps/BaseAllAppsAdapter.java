@@ -356,6 +356,10 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 FolderInfo folderInfo = mApps.getAdapterItems().get(position).folderInfo;
                 ViewGroup container = (ViewGroup) holder.itemView;
                 container.removeAllViews();
+                // Lawnchair_Barry: give drawer folders the same row height as app icons so that
+                // the "row height" (drawer_cell_height_factor) setting also spaces folder rows.
+                // minHeight keeps the folder from ever being clipped when the cell is smaller.
+                container.setMinimumHeight(mActivityContext.getDeviceProfile().allAppsCellHeightPx);
                 container.addView(FolderIcon.inflateFolderAndIcon(R.layout.all_apps_folder_icon, mActivityContext,
                     container, folderInfo));
                 break;

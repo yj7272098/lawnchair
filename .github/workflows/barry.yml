@@ -1,0 +1,52 @@
+name: Build Lawnchair_Barry
+
+on:
+  push:
+    branches:
+      - 'barry-*'
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Write sign info
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BARRY_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.BARRY_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "Using fixed signing key from repository secrets."
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/barry.jks"
+            PASS="$KEYSTORE_PASSWORD"
+          else
+            echo "::warning::BARRY_KEYSTORE_BASE64 / BARRY_KEYSTORE_PASSWORD secrets not set. Signing with a one-off key: this APK installs fine, but a later build will NOT install over it (uninstall first). See barry/README.md."
+            PASS="temporary-$(openssl rand -hex 16)"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/barry.jks" -storetype PKCS12 \
+              -alias barry -keyalg RSA -keysize 2048 -validity 36500 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=Lawnchair_Barry"
+          fi
+          {
+            echo "storePassword=$PASS"
+            echo "keyPassword=$PASS"
+            echo "keyAlias=barry"
+            echo "storeFile=$RUNNER_TEMP/barry.jks"
+          } > keystore.properties
+      - name: Build APK
+        run: ./gradlew assembleLawnWithQuickstepGithubRelease
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: Lawnchair_Barry-apk
+          path: build/outputs/apk/**/*.apk

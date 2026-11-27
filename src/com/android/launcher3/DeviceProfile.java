@@ -1471,7 +1471,9 @@ public class DeviceProfile {
         allAppsBorderSpacePx = new Point(
                 mResponsiveAllAppsWidthSpec.getGutterPx(),
                 mResponsiveAllAppsHeightSpec.getGutterPx());
-        allAppsCellHeightPx = mResponsiveAllAppsHeightSpec.getCellSizePx();
+        // Lawnchair_Barry: honor the drawer row height setting on responsive grids too.
+        allAppsCellHeightPx = (int) (mResponsiveAllAppsHeightSpec.getCellSizePx()
+                * allAppsCellHeightMultiplier);
         allAppsCellWidthPx = mResponsiveAllAppsWidthSpec.getCellSizePx();
 
         // This workaround is needed to align AllApps icons with Workspace icons
